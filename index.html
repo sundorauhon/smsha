@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SMS Admin Dashboard</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+}
+.container {
+    width: 400px;
+    margin: 50px auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,0,0,.1);
+}
+h2 {
+    text-align: center;
+}
+input, textarea, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    font-size: 14px;
+}
+textarea {
+    height: 80px;
+}
+button {
+    background: #007bff;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+button:hover {
+    background: #0056b3;
+}
+.hidden {
+    display: none;
+}
+.success {
+    color: green;
+    margin-top: 10px;
+}
+.error {
+    color: red;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="loginBox">
+    <h2>🔐 Admin Login</h2>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <div id="loginMsg"></div>
+</div>
+
+<div class="container hidden" id="dashboard">
+    <h2>📩 SMS Dashboard</h2>
+
+    <button onclick="getBalance()">Check Balance</button>
+    <p id="balance"></p>
+
+    <hr>
+
+    <input type="text" id="number" placeholder="Receiver Number (8801XXXXXXXXX)">
+    <textarea id="message" placeholder="Type message"></textarea>
+    <button onclick="sendSMS()">Send SMS</button>
+
+    <p id="smsMsg"></p>
+
+    <hr>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+/* ======================
+   CONFIG
+====================== */
+const API_URL = "https://your-api-domain.com/api"; // CHANGE THIS
+
+let TOKEN = localStorage.getItem("token");
+
+/* ======================
+   AUTO LOGIN
+====================== */
+if (TOKEN) {
+    showDashboard();
+}
+
+/* ======================
+   LOGIN
+====================== */
+function login() {
+    fetch(API_URL + "/login", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.token) {
+            localStorage.setItem("token", data.token);
+            TOKEN = data.token;
+            showDashboard();
+        } else {
+            document.getElementById("loginMsg").innerHTML =
+                "<p class='error'>Login failed</p>";
+        }
+    });
+}
+
+/* ======================
+   DASHBOARD UI
+====================== */
+function showDashboard() {
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+}
+
+/* ======================
+   SEND SMS
+====================== */
+function sendSMS() {
+    fetch(API_URL + "/sms/send", {
+        method: "POST",
+        headers: {
+            "Authorization": "Bearer " + TOKEN,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            number: document.getElementById("number").value,
+            message: document.getElementById("message").value
+        })
+    })
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("smsMsg").innerHTML =
+            "<p class='success'>SMS Sent</p>";
+    });
+}
+
+/* ======================
+   GET BALANCE
+====================== */
+function getBalance() {
+    fetch(API_URL + "/sms/balance", {
+        headers: {
+            "Authorization": "Bearer " + TOKEN
+        }
+    })
+    .then(res => res.text())
+    .then(data => {
+        document.getElementById("balance").innerText =
+            "Balance: " + data;
+    });
+}
+
+/* ======================
+   LOGOUT
+====================== */
+function logout() {
+    localStorage.removeItem("token");
+    location.reload();
+}
+</script>
+
+</body>
+</html>
